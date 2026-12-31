@@ -25,7 +25,15 @@ HUD EDITOR (chat)
   .hud range 3.2 -> KillAura attack reach in blocks/metres
   .hud aimrange 4.5 -> rotation acquisition reach
   .hud help       -> command list
-Rotation modes: Off, Instant, Linear, Smooth, Humanized, Cubic, Ease, Snap.
+Rotation modes: Off, Instant, Linear, Smooth, Humanized, Cubic, Ease, Snap, SpookyTime.
+
+PLAYER / MOVEMENT UPDATE
+  AutoBuff: numpad 7 = Strength, numpad 8 = Speed, numpad 9 = Fire Resistance, numpad 0 = Full Use.
+  Full Use drinks enabled effects in sequence from drinkable potions in the hotbar; delay is configurable.
+  NoSlow currently keeps sprint state while eating when forward movement is held. Vanilla item-use slowdown
+  and server-side movement rules may still apply; this is not a universal slowdown bypass.
+  TargetESP: optional WIN/LOSE/EVEN label compares current player and target health plus absorption.
+  KillAura: adds SpookyTime as an eased rotation profile; it is not a verified SpookyTime anti-cheat bypass.
 
 Added in this source update:
 - Crosshair module: Plus/Dot/Gap/Square styles, size, thickness, gap, dynamic sprint gap, outline.

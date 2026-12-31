@@ -53,7 +53,7 @@ public final class KillAura extends Module {
     private final BoolSetting critsOnly = add(new BoolSetting("Criticals only (falling)", false));
 
     // rotation
-    private final ModeSetting rotMode = add(new ModeSetting("Rotation", "Humanized", "Off", "Instant", "Linear", "Smooth", "Humanized", "Cubic", "Ease", "Snap"));
+    private final ModeSetting rotMode = add(new ModeSetting("Rotation", "Humanized", "Off", "Instant", "Linear", "Smooth", "Humanized", "Cubic", "Ease", "Snap", "SpookyTime"));
     private final BoolSetting silent = add(new BoolSetting("Silent", false));
     private final ModeSetting aimPoint = add(new ModeSetting("Aim point", "Random", "Eyes", "Body", "Closest", "Random"));
     private final NumberSetting predict = add(new NumberSetting("Predict", 0.0, 0.0, 4.0, 0.5));
@@ -86,8 +86,8 @@ public final class KillAura extends Module {
         silent.visibleWhen(() -> !rotMode.is("Off"));
         aimPoint.visibleWhen(() -> !rotMode.is("Off"));
         predict.visibleWhen(() -> !rotMode.is("Off"));
-        speed.visibleWhen(() -> rotMode.is("Smooth") || rotMode.is("Humanized") || rotMode.is("Ease"));
-        ease.visibleWhen(() -> rotMode.is("Humanized") || rotMode.is("Ease"));
+        speed.visibleWhen(() -> rotMode.is("Smooth") || rotMode.is("Humanized") || rotMode.is("Ease") || rotMode.is("SpookyTime"));
+        ease.visibleWhen(() -> rotMode.is("Humanized") || rotMode.is("Ease") || rotMode.is("SpookyTime"));
         jitter.visibleWhen(() -> rotMode.is("Humanized"));
         gcd.visibleWhen(() -> !rotMode.is("Off"));
         rayCheck.visibleWhen(() -> !rotMode.is("Off"));
@@ -183,7 +183,7 @@ public final class KillAura extends Module {
             case "Instant", "Snap" -> RotationMath.Mode.INSTANT;
             case "Linear", "Smooth" -> RotationMath.Mode.SMOOTH;
             case "Cubic" -> RotationMath.Mode.CUBIC;
-            case "Ease" -> RotationMath.Mode.EASE;
+            case "Ease", "SpookyTime" -> RotationMath.Mode.EASE;
             default -> RotationMath.Mode.HUMANIZED;
         };
         Rot next = RotationMath.step(base, goal, mode, speed.f(), ease.f(), jitter.f(), ThreadLocalRandom.current());

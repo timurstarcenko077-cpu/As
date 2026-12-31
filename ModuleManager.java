@@ -7,6 +7,8 @@ import dev.wrench.module.client.InterfaceModule;
 import dev.wrench.module.combat.KillAura;
 import dev.wrench.module.combat.AutoTotem;
 import dev.wrench.module.combat.TriggerBot;
+import dev.wrench.module.player.AutoBuff;
+import dev.wrench.module.movement.NoSlow;
 import dev.wrench.module.movement.Fly;
 import dev.wrench.module.movement.NoFall;
 import dev.wrench.module.movement.Velocity;
@@ -40,6 +42,7 @@ public final class ModuleManager {
     private static KillAura killAura;
     private static ClickGuiModule clickGui;
     private static TargetHudModule targetHud;
+    private static AutoBuff autoBuff;
 
     private ModuleManager() {}
 
@@ -47,6 +50,7 @@ public final class ModuleManager {
     public static KillAura killAura() { return killAura; }
     public static ClickGuiModule clickGui() { return clickGui; }
     public static TargetHudModule targetHud() { return targetHud; }
+    public static AutoBuff autoBuff() { return autoBuff; }
 
     private static <M extends Module> M register(M m) {
         MODULES.add(m);
@@ -68,6 +72,8 @@ public final class ModuleManager {
         register(new OreEsp());
         targetHud = register(new TargetHudModule(killAura));
         register(new Sprint());
+        autoBuff = register(new AutoBuff());
+        register(new NoSlow());
         register(new Fly());
         register(new NoFall());
         register(new Velocity());
@@ -127,6 +133,10 @@ public final class ModuleManager {
         boolean open = mc.currentScreen == null;
         for (Module m : MODULES) sampleKey(handle, m.getKey(), open);
         sampleKey(handle, GLFW.GLFW_KEY_RIGHT_SHIFT, open);
+        sampleKey(handle, AutoBuff.KEY_STRENGTH, open);
+        sampleKey(handle, AutoBuff.KEY_SPEED, open);
+        sampleKey(handle, AutoBuff.KEY_FIRE_RESISTANCE, open);
+        sampleKey(handle, AutoBuff.KEY_FULL_USE, open);
     }
 
     private static void sampleKey(long handle, int k, boolean open) {
@@ -144,6 +154,11 @@ public final class ModuleManager {
             }
             // Right Shift always opens the menu, even if its bind was changed or cleared.
             if (LATCH[GLFW.GLFW_KEY_RIGHT_SHIFT]) clickGui.toggle();
+            if (autoBuff != null) {
+                for (int k : new int[]{AutoBuff.KEY_STRENGTH, AutoBuff.KEY_SPEED, AutoBuff.KEY_FIRE_RESISTANCE, AutoBuff.KEY_FULL_USE}) {
+                    if (LATCH[k]) autoBuff.handleBind(mc, k);
+                }
+            }
         }
         java.util.Arrays.fill(LATCH, false);
     }

@@ -3,6 +3,7 @@ package dev.wrench.module.visual;
 import dev.wrench.core.Category;
 import dev.wrench.core.Module;
 import dev.wrench.core.setting.NumberSetting;
+import dev.wrench.core.setting.BoolSetting;
 import dev.wrench.gui.Theme;
 import dev.wrench.module.combat.KillAura;
 import dev.wrench.render.Overlay;
@@ -19,6 +20,7 @@ public final class TargetEsp extends Module {
     private final NumberSetting rings = add(new NumberSetting("Rings", 3, 1, 5, 1));
     private final NumberSetting radius = add(new NumberSetting("Radius", 1.0, 0.5, 2.0, 0.1));
     private final NumberSetting speed = add(new NumberSetting("Speed", 1.0, 0.3, 3.0, 0.1));
+    private final BoolSetting loseWin = add(new BoolSetting("Lose-Win indicator", true));
 
     public TargetEsp(KillAura killAura) {
         super("TargetESP", Category.VISUAL, GLFW.GLFW_KEY_UNKNOWN);
@@ -33,6 +35,10 @@ public final class TargetEsp extends Module {
         if (t == null || !t.isAlive() || v == null) return;
 
         float pt = Overlay.partial;
+        float ownHp = mc.player == null ? 0f : mc.player.getHealth() + mc.player.getAbsorptionAmount();
+        float targetHp = t.getHealth() + t.getAbsorptionAmount();
+        String status = ownHp > targetHp + 2f ? "WIN" : ownHp + 2f < targetHp ? "LOSE" : "EVEN";
+        int statusColor = status.equals("WIN") ? 0xFF55E58A : status.equals("LOSE") ? 0xFFFF5B67 : 0xFFFFD45C;
         Vec3d pos = t.getLerpedPos(pt);
         double r = (t.getWidth() * 0.5 + 0.25) * radius.d();
         double cycle = (System.currentTimeMillis() % 2000L) / 2000.0 * speed.d();
@@ -49,10 +55,20 @@ public final class TargetEsp extends Module {
                 double a = i * (Math.PI * 2.0 / segs);
                 float[] cur = v.project(pos.x + Math.cos(a) * r, yy, pos.z + Math.sin(a) * r);
                 if (prev != null && cur != null) {
-                    int color = Theme.withAlpha(Theme.accent(i * 0.03f + ring * 0.05f), 0.95f * alpha);
+                    int baseColor = loseWin.on() ? statusColor : Theme.accent(i * 0.03f + ring * 0.05f);
+                    int color = Theme.withAlpha(baseColor, 0.95f * alpha);
                     Overlay.line(ctx, prev[0], prev[1], cur[0], cur[1], color, 2);
                 }
                 prev = cur;
+            }
+        }
+        if (loseWin.on()) {
+            float[] label = v.project(pos.x, pos.y + t.getHeight() + 0.25, pos.z);
+            if (label != null) {
+                String text = status + "  " + String.format(java.util.Locale.ROOT, "%.0f : %.0f HP", ownHp, targetHp);
+                ctx.drawTextWithShadow(mc.textRenderer, text,
+                        Math.round(label[0] - mc.textRenderer.getWidth(text) / 2f),
+                        Math.round(label[1] - 8), statusColor);
             }
         }
     }
