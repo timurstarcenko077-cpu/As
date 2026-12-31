@@ -1,4 +1,4 @@
-package dev.wrench.module.movement;
+package dev.wrench.module.player;
 
 import dev.wrench.core.Category;
 import dev.wrench.core.Module;
