@@ -48,6 +48,9 @@ public final class ClickGui extends Screen {
     private Module selected;
     private Module bindTarget;
     private NumberSetting dragSlider;
+    // 1 = module list scrollbar, 2 = settings scrollbar
+    private int draggingScrollbar;
+    private int scrollbarGrabOffset;
 
     private float contentScroll;
     private float contentTarget;
@@ -198,6 +201,8 @@ public final class ClickGui extends Screen {
                 : drawCards(ctx, tr, in);
         ctx.disableScissor();
         contentMax = Math.max(0f, used + GAP - cH);
+        drawScrollbar(ctx, in, cX + cW - 5, cY + 5, 3, cH - 10,
+                contentMax, contentScroll, contentTarget, 1);
 
         drawSettings(ctx, tr, in);
 
@@ -399,6 +404,46 @@ public final class ClickGui extends Screen {
             settingsMax = Math.max(0f, (y - top) + 16 - sH);
         }
         ctx.disableScissor();
+        drawScrollbar(ctx, in, sX + sW - 5, sY + 5, 3, sH - 10,
+                settingsMax, settingsScroll, settingsTarget, 2);
+    }
+
+    private void drawScrollbar(DrawContext ctx, GuiInput in, int x, int y, int w, int h,
+                               float max, float current, float target, int id) {
+        if (h <= 0) return;
+        if (max <= 0.5f) {
+            if (draggingScrollbar == id) draggingScrollbar = 0;
+            return;
+        }
+        int thumbH = Math.max(18, Math.min(h, Math.round(h * h / (h + max))));
+        int travel = Math.max(1, h - thumbH);
+        float value = clampF(target, 0f, max);
+        int thumbY = y + Math.round(travel * value / max);
+        rrect(ctx, x, y, w, h, 0x553A3A4E);
+        rrect(ctx, x - 1, thumbY, w + 2, thumbH,
+                draggingScrollbar == id ? Theme.accent(0.15f) : 0xFF77778F);
+        if (in.leftPressed && in.inside(x - 4, thumbY, w + 8, thumbH)) {
+            draggingScrollbar = id;
+            scrollbarGrabOffset = in.my - thumbY;
+        } else if (in.leftPressed && in.inside(x - 4, y, w + 8, h)) {
+            draggingScrollbar = id;
+            scrollbarGrabOffset = thumbH / 2;
+            setScrollbarValue(id, (in.my - y - scrollbarGrabOffset) / (float) travel, max);
+        }
+        if (draggingScrollbar == id) {
+            if (!in.left) {
+                draggingScrollbar = 0;
+            } else {
+                float fraction = (in.my - y - scrollbarGrabOffset) / (float) travel;
+                setScrollbarValue(id, fraction, max);
+            }
+        }
+    }
+
+    private void setScrollbarValue(int id, float fraction, float max) {
+        float value = clampF(fraction, 0f, 1f) * max;
+        if (id == 1) contentTarget = value;
+        else settingsTarget = value;
     }
 
     private int settingRow(DrawContext ctx, TextRenderer tr, GuiInput in, boolean gate, Setting<?> s,

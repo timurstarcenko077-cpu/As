@@ -50,6 +50,7 @@ public final class KillAura extends Module {
     private final NumberSetting cpsMax = add(new NumberSetting("CPS max", 12, 1, 20, 1));
     private final BoolSetting swing = add(new BoolSetting("Swing hand", true));
     private final BoolSetting pauseUsing = add(new BoolSetting("Pause while eating", true));
+    private final BoolSetting critsOnly = add(new BoolSetting("Criticals only (falling)", false));
 
     // rotation
     private final ModeSetting rotMode = add(new ModeSetting("Rotation", "Humanized", "Off", "Instant", "Linear", "Smooth", "Humanized", "Cubic", "Ease", "Snap"));
@@ -211,6 +212,9 @@ public final class KillAura extends Module {
         ClientPlayerEntity p = mc.player;
         if (p == null || target == null || !aimed || mc.interactionManager == null || mc.currentScreen != null) return;
         if (!target.isAlive() || !timingReady(p)) return;
+        // Vanilla critical hits require the player to be descending in mid-air.
+        // This option never forces a jump; it waits for a natural fall.
+        if (critsOnly.on() && (p.isOnGround() || p.getVelocity().y >= 0.0 || p.isTouchingWater() || p.isClimbing())) return;
         if (squaredDistanceToBox(p.getEyePos(), target.getBoundingBox()) > range.d() * range.d()) return;
 
         mc.interactionManager.attackEntity(p, target);
