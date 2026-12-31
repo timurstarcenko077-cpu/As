@@ -35,8 +35,22 @@ public final class AutoBuff extends Module {
     private int waitTicks;
 
     public AutoBuff() {
-        super("AutoBuff", Category.MOVEMENT,
+        super("AutoBuff", Category.PLAYER,
                 GLFW.GLFW_KEY_UNKNOWN);
+    }
+
+    public void handleBind(MinecraftClient mc, int key) {
+        if (mc.player == null || mc.world == null || mc.currentScreen != null) return;
+        if (key == KEY_STRENGTH) usePotion(mc, StatusEffects.STRENGTH);
+        else if (key == KEY_SPEED) usePotion(mc, StatusEffects.SPEED);
+        else if (key == KEY_FIRE_RESISTANCE) usePotion(mc, StatusEffects.FIRE_RESISTANCE);
+        else if (key == KEY_FULL_USE) {
+            if (!usePotion(mc, StatusEffects.STRENGTH)) {
+                if (!usePotion(mc, StatusEffects.SPEED)) {
+                    usePotion(mc, StatusEffects.FIRE_RESISTANCE);
+                }
+            }
+        }
     }
 
     @Override
