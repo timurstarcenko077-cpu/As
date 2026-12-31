@@ -16,6 +16,8 @@ import dev.wrench.module.visual.ItemEsp;
 import dev.wrench.module.visual.OreEsp;
 import dev.wrench.module.visual.Esp;
 import dev.wrench.module.visual.Fullbright;
+import dev.wrench.module.visual.Crosshair;
+import dev.wrench.module.visual.NoWeather;
 import dev.wrench.module.visual.TargetEsp;
 import dev.wrench.module.visual.TargetHudModule;
 import dev.wrench.render.Overlay;
@@ -70,6 +72,8 @@ public final class ModuleManager {
         register(new NoFall());
         register(new Velocity());
         register(new Fullbright());
+        register(new Crosshair());
+        register(new NoWeather());
 
         ClientTickEvents.START_CLIENT_TICK.register(ModuleManager::preTick);
         ClientTickEvents.END_CLIENT_TICK.register(ModuleManager::tick);
