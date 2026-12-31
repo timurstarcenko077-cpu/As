@@ -5,11 +5,11 @@ import dev.wrench.core.Module;
 import dev.wrench.core.setting.BoolSetting;
 import dev.wrench.core.setting.NumberSetting;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.PotionContentsComponent;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.PotionContentsComponent;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.registry.entry.RegistryEntry;
@@ -17,6 +17,11 @@ import net.minecraft.util.Hand;
 import org.lwjgl.glfw.GLFW;
 
 public final class AutoBuff extends Module {
+    public static final int KEY_STRENGTH = GLFW.GLFW_KEY_UNKNOWN;
+    public static final int KEY_SPEED = GLFW.GLFW_KEY_UNKNOWN;
+    public static final int KEY_FIRE_RESISTANCE = GLFW.GLFW_KEY_UNKNOWN;
+    public static final int KEY_FULL_USE = GLFW.GLFW_KEY_UNKNOWN;
+
     private final BoolSetting strength =
             add(new BoolSetting("Strength", true));
     private final BoolSetting speed =
@@ -89,8 +94,8 @@ public final class AutoBuff extends Module {
         int slot = findPotionSlot(mc, wantedEffect);
         if (slot < 0) return false;
 
-        restoreSlot = mc.player.getInventory().selectedSlot;
-        mc.player.getInventory().selectedSlot = slot;
+        restoreSlot = mc.player.getInventory().getSelectedSlot();
+        mc.player.getInventory().setSelectedSlot(slot);
 
         mc.interactionManager.interactItem(
                 mc.player, Hand.MAIN_HAND);
@@ -129,7 +134,7 @@ public final class AutoBuff extends Module {
         MinecraftClient mc = MinecraftClient.getInstance();
 
         if (mc.player != null) {
-            mc.player.getInventory().selectedSlot = restoreSlot;
+            mc.player.getInventory().setSelectedSlot(restoreSlot);
         }
 
         restoreSlot = -1;
