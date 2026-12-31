@@ -4,22 +4,22 @@ import dev.wrench.WrenchClient;
 import dev.wrench.config.ProfileManager;
 import dev.wrench.module.client.ClickGuiModule;
 import dev.wrench.module.client.InterfaceModule;
-import dev.wrench.module.combat.KillAura;
 import dev.wrench.module.combat.AutoTotem;
+import dev.wrench.module.combat.KillAura;
 import dev.wrench.module.combat.TriggerBot;
-import dev.wrench.module.player.AutoBuff;
-import dev.wrench.module.movement.NoSlow;
 import dev.wrench.module.movement.Fly;
 import dev.wrench.module.movement.NoFall;
-import dev.wrench.module.movement.Velocity;
+import dev.wrench.module.movement.NoSlow;
 import dev.wrench.module.movement.Sprint;
+import dev.wrench.module.movement.Velocity;
+import dev.wrench.module.player.AutoBuff;
 import dev.wrench.module.visual.ChestEsp;
-import dev.wrench.module.visual.ItemEsp;
-import dev.wrench.module.visual.OreEsp;
+import dev.wrench.module.visual.Crosshair;
 import dev.wrench.module.visual.Esp;
 import dev.wrench.module.visual.Fullbright;
-import dev.wrench.module.visual.Crosshair;
+import dev.wrench.module.visual.ItemEsp;
 import dev.wrench.module.visual.NoWeather;
+import dev.wrench.module.visual.OreEsp;
 import dev.wrench.module.visual.TargetEsp;
 import dev.wrench.module.visual.TargetHudModule;
 import dev.wrench.render.Overlay;
@@ -39,30 +39,38 @@ import java.util.List;
 public final class ModuleManager {
     private static final List<Module> MODULES = new ArrayList<>();
 
-    private static KillAura killAura;
-    private static ClickGuiModule clickGui;
-    private static TargetHudModule targetHud;
-    private static AutoBuff autoBuff;
+    public static KillAura killAura;
+    public static ClickGuiModule clickGui;
+    public static TargetHudModule targetHud;
+    public static AutoBuff autoBuff;
+
+    // GLFW_KEY_LAST = 348 -> 349 элементов
+    private static final int KEY_COUNT = GLFW.GLFW_KEY_LAST + 1;
+    private static final boolean[] HELD = new boolean[KEY_COUNT];
+    private static final boolean[] LATCH = new boolean[KEY_COUNT];
 
     private ModuleManager() {}
 
-    public static List<Module> all() { return Collections.unmodifiableList(MODULES); }
+    public static List<Module> all() {
+        return Collections.unmodifiableList(MODULES);
+    }
+
     public static KillAura killAura() { return killAura; }
     public static ClickGuiModule clickGui() { return clickGui; }
     public static TargetHudModule targetHud() { return targetHud; }
     public static AutoBuff autoBuff() { return autoBuff; }
 
-    private static <M extends Module> M register(M m) {
+    private static Module register(Module m) {
         MODULES.add(m);
         return m;
     }
 
-    public static synchronized void init() {
+    public static void init() {
         if (!MODULES.isEmpty()) return;
 
         register(new InterfaceModule());
-        clickGui = register(new ClickGuiModule());
-        killAura = register(new KillAura());
+        clickGui = (ClickGuiModule) register(new ClickGuiModule());
+        killAura = (KillAura) register(new KillAura());
         register(new AutoTotem());
         register(new TriggerBot());
         register(new Esp());
@@ -70,9 +78,9 @@ public final class ModuleManager {
         register(new ItemEsp());
         register(new ChestEsp());
         register(new OreEsp());
-        targetHud = register(new TargetHudModule(killAura));
+        targetHud = (TargetHudModule) register(new TargetHudModule(killAura));
         register(new Sprint());
-        autoBuff = register(new AutoBuff());
+        autoBuff = (AutoBuff) register(new AutoBuff());
         register(new NoSlow());
         register(new Fly());
         register(new NoFall());
@@ -83,22 +91,24 @@ public final class ModuleManager {
 
         ClientTickEvents.START_CLIENT_TICK.register(ModuleManager::preTick);
         ClientTickEvents.END_CLIENT_TICK.register(ModuleManager::tick);
+
         HudElementRegistry.attachElementAfter(
                 VanillaHudElements.CHAT,
-                Identifier.of(WrenchClient.MOD_ID, "overlay"),
-                (ctx, tickCounter) -> {
+                Identifier.of("wrench", "overlay"),
+                (context, tickCounter) -> {
                     MinecraftClient mc = MinecraftClient.getInstance();
                     sampleKeys(mc);
                     if (mc.player == null) return;
                     Overlay.partial = tickCounter.getTickProgress(false);
                     Overlay.updateFov(mc);
                     for (Module m : MODULES) {
-                        if (m.isEnabled()) guarded(m, () -> m.onHud(ctx, mc));
+                        if (m.isEnabled()) guarded(m, () -> m.onHud(context, mc));
                     }
                 });
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> ProfileManager.onJoin(mc));
 
-        ProfileManager.load(ProfileManager.DEFAULT);
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> ProfileManager.onJoin(client));
+
+        ProfileManager.load("default");
     }
 
     public static void resetAll() {
@@ -124,55 +134,63 @@ public final class ModuleManager {
         }
     }
 
-    private static final boolean[] HELD = new boolean[GLFW.GLFW_KEY_LAST + 1];
-    private static final boolean[] LATCH = new boolean[GLFW.GLFW_KEY_LAST + 1];
-
-    /** Runs every frame and every tick, so even a very short tap is caught. */
-    private static void sampleKeys(MinecraftClient mc) {
-        long handle = mc.getWindow().getHandle();
-        boolean open = mc.currentScreen == null;
-        for (Module m : MODULES) sampleKey(handle, m.getKey(), open);
-        sampleKey(handle, GLFW.GLFW_KEY_RIGHT_SHIFT, open);
-        sampleKey(handle, AutoBuff.KEY_STRENGTH, open);
-        sampleKey(handle, AutoBuff.KEY_SPEED, open);
-        sampleKey(handle, AutoBuff.KEY_FIRE_RESISTANCE, open);
-        sampleKey(handle, AutoBuff.KEY_FULL_USE, open);
+    /** Безопасная проверка: код клавиши должен быть валидным индексом массива. */
+    private static boolean validKey(int key) {
+        return key >= 0 && key < KEY_COUNT;
     }
 
-    private static void sampleKey(long handle, int k, boolean open) {
-        if (k < 0 || k > GLFW.GLFW_KEY_LAST) return;
-        boolean down = GLFW.glfwGetKey(handle, k) == GLFW.GLFW_PRESS;
-        if (down && !HELD[k] && open) LATCH[k] = true;
-        HELD[k] = down;
+    private static void sampleKeys(MinecraftClient mc) {
+        long window = mc.getWindow().getHandle();
+        boolean noScreen = mc.currentScreen == null;
+
+        for (Module m : MODULES) {
+            sampleKey(window, m.getKey(), noScreen);
+        }
+        sampleKey(window, GLFW.GLFW_KEY_RIGHT_SHIFT, noScreen); // 344, ClickGUI
+
+        if (autoBuff != null) {
+            for (int k : AutoBuff.BIND_KEYS) {
+                sampleKey(window, k, noScreen);
+            }
+        }
+    }
+
+    private static void sampleKey(long window, int key, boolean noScreen) {
+        if (!validKey(key)) return;
+        boolean down = GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
+        if (down && !HELD[key] && noScreen) {
+            LATCH[key] = true;
+        }
+        HELD[key] = down;
     }
 
     private static void processKeys(MinecraftClient mc) {
         if (mc.currentScreen == null) {
             for (Module m : MODULES) {
-                int k = m.getKey();
-                if (k >= 0 && k <= GLFW.GLFW_KEY_LAST && LATCH[k]) m.toggle();
+                int key = m.getKey();
+                if (validKey(key) && LATCH[key]) m.toggle();
             }
-            // Right Shift always opens the menu, even if its bind was changed or cleared.
+
             if (LATCH[GLFW.GLFW_KEY_RIGHT_SHIFT]) clickGui.toggle();
+
             if (autoBuff != null) {
-                for (int k : new int[]{AutoBuff.KEY_STRENGTH, AutoBuff.KEY_SPEED, AutoBuff.KEY_FIRE_RESISTANCE, AutoBuff.KEY_FULL_USE}) {
-                    if (LATCH[k]) autoBuff.handleBind(mc, k);
+                for (int key : AutoBuff.BIND_KEYS) {
+                    if (!validKey(key)) continue;          // <-- был краш: LATCH[-1]
+                    if (LATCH[key]) autoBuff.handleBind(mc, key);
                 }
             }
         }
         java.util.Arrays.fill(LATCH, false);
     }
 
-    /** A module that throws is switched off instead of crashing the game. */
     private static void guarded(Module m, Runnable r) {
         try {
             r.run();
-        } catch (RuntimeException e) {
-            WrenchClient.LOGGER.error("Module {} failed and was disabled", m.name, e);
+        } catch (Throwable t) {
             try {
+                WrenchClient.LOGGER.error("Module {} failed and was disabled", m.name, t);
                 m.setEnabled(false);
-            } catch (RuntimeException ignored) {
-                // already logged
+            } catch (Throwable ignored) {
             }
         }
     }
